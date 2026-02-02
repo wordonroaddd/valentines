@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>definitely not a valentine</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --rose-deep: #8e1b3b;
+      --rose-mid: #c2325a;
+      --rose-soft: #e8849a;
+      --cream: #fef6f0;
+      --gold: #d4a853;
+      --wine: #5c0a2a;
+      --text: #3d0f1e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      color: var(--text);
+      overflow: hidden;
+      padding: 20px;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(142,27,59,0.10) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 50% at 80% 90%, rgba(194,50,90,0.08) 0%, transparent 60%),
+        var(--cream);
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .card {
+      position: relative;
+      z-index: 10;
+      width: min(580px, 94vw);
+      background: rgba(254, 246, 240, 0.92);
+      border-radius: 28px;
+      border: 1px solid rgba(212,168,83,0.25);
+      padding: 40px 32px 36px;
+      text-align: center;
+      box-shadow:
+        0 4px 20px rgba(142,27,59,0.08),
+        0 20px 60px rgba(92,10,42,0.12);
+      animation: cardEntry 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes cardEntry {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card::before {
+      content: '♥';
+      display: block;
+      font-size: 14px;
+      letter-spacing: 20px;
+      color: var(--gold);
+      margin-bottom: 8px;
+      opacity: 0.7;
+    }
+
+    .heart-art {
+      width: min(200px, 50vw);
+      margin: 0 auto 16px;
+      display: block;
+      will-change: transform;
+      animation: heartFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes heartFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -8px, 0); }
+    }
+
+    .title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(24px, 5vw, 40px);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--wine);
+      margin-bottom: 6px;
+    }
+
+    .button-zone {
+      position: relative;
+      width: min(460px, 100%);
+      height: 130px;
+      margin: 0 auto;
+      touch-action: none;
+    }
+
+    button {
+      position: absolute;
+      padding: 16px 36px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      border-radius: 60px;
+      border: none;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #yesBtn {
+      top: 50%;
+      left: 14%;
+      transform: translateY(-50%);
+      background: linear-gradient(135deg, var(--rose-deep), var(--rose-mid));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(142,27,59,0.3);
+      transition: box-shadow 0.15s ease;
+    }
+    #yesBtn:hover { box-shadow: 0 6px 24px rgba(142,27,59,0.4); }
+
+    #noBtn {
+      top: 50%;
+      left: 60%;
+      transform: translateY(-50%);
+      background: rgba(232,132,154,0.15);
+      color: var(--rose-deep);
+      border: 1.5px solid rgba(142,27,59,0.2);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: background 0.15s ease;
+    }
+    #noBtn:hover { background: rgba(232,132,154,0.25); }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--rose-soft);
+      min-height: 20px;
+    }
+
+    .result {
+      display: none;
+      animation: resultPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes resultPop {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .result .love-note {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(18px, 3.5vw, 28px);
+      color: var(--rose-mid);
+      line-height: 1.5;
+    }
+
+  </style>
+</head>
+
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <main class="card">
+    <svg class="heart-art" viewBox="0 0 200 180" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="heartGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#c2325a"/>
+          <stop offset="50%" stop-color="#e8849a"/>
+          <stop offset="100%" stop-color="#d4a853"/>
+        </linearGradient>
+        <linearGradient id="heartInner" x1="0" y1="0" x2="0.5" y2="1">
+          <stop offset="0%" stop-color="#ff9db8"/>
+          <stop offset="100%" stop-color="#f06292"/>
+        </linearGradient>
+      </defs>
+      <path d="M100 170 C 40 130, 0 80, 0 50 C 0 20, 25 0, 50 0 C 70 0, 90 15, 100 35 C 110 15, 130 0, 150 0 C 175 0, 200 20, 200 50 C 200 80, 160 130, 100 170Z" fill="url(#heartGrad)" opacity="0.15"/>
+      <path d="M100 150 C 50 115, 20 75, 20 52 C 20 30, 38 15, 58 15 C 74 15, 88 25, 100 42 C 112 25, 126 15, 142 15 C 162 15, 180 30, 180 52 C 180 75, 150 115, 100 150Z" fill="url(#heartInner)"/>
+      <ellipse cx="72" cy="48" rx="18" ry="12" fill="rgba(255,255,255,0.35)" transform="rotate(-30 72 48)"/>
+    </svg>
+
+    <h1 class="title">Will You Be My Valentine?</h1>
+
+    <section class="button-zone" id="zone">
+      <button id="yesBtn">Yes</button>
+      <button id="noBtn">No</button>
+    </section>
+
+    <p class="hint" id="hint"></p>
+
+    <section class="result" id="result">
+      <p class="love-note">
+        Every day with you is my favorite day.<br>
+        Happy Valentine's Day, my love.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    /* ========== CONFETTI ========== */
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    function resizeCanvas() {
+      confettiCanvas.width = window.innerWidth * dpr;
+      confettiCanvas.height = window.innerHeight * dpr;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const confettiInstance = confetti.create(confettiCanvas, { resize: false, useWorker: true });
+    const cColors = ['#c2325a', '#e8849a', '#d4a853', '#f0d996', '#ff9db8'];
+
+    function celebrationConfetti() {
+      // Single burst instead of rAF loop
+      confettiInstance({ particleCount: 100, spread: 100, startVelocity: 45, ticks: 180, colors: cColors, origin: { x: 0.5, y: 0.45 } });
+
+      setTimeout(() => {
+        confettiInstance({ particleCount: 40, angle: 60, spread: 50, origin: { x: 0, y: 0.6 }, colors: cColors });
+        confettiInstance({ particleCount: 40, angle: 120, spread: 50, origin: { x: 1, y: 0.6 }, colors: cColors });
+      }, 600);
+    }
+
+    /* ========== FLOATING HEARTS (lazy canvas) ========== */
+    let hCanvas, hCtx, hearts = [], heartsRunning = false;
+
+    function initHeartsCanvas() {
+      hCanvas = document.createElement('canvas');
+      Object.assign(hCanvas.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: '50' });
+      document.body.appendChild(hCanvas);
+      hCtx = hCanvas.getContext('2d');
+      hCanvas.width = window.innerWidth * dpr;
+      hCanvas.height = window.innerHeight * dpr;
+      hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnHearts() {
+      if (!hCanvas) initHeartsCanvas();
+      const symbols = ['❤️', '💕', '💖', '💗', '✨'];
+      for (let i = 0; i < 10; i++) {
+        hearts.push({
+          x: Math.random() * window.innerWidth,
+          y: window.innerHeight + 20 + Math.random() * 150,
+          vy: -(1 + Math.random() * 1.3),
+          size: 18 + Math.random() * 14,
+          symbol: symbols[i % symbols.length],
+          opacity: 0.7 + Math.random() * 0.3,
+          wobble: Math.random() * Math.PI * 2,
+        });
+      }
+      if (!heartsRunning) { heartsRunning = true; animateHearts(); }
+    }
+
+    function animateHearts() {
+      hCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const h = hearts[i];
+        h.y += h.vy;
+        h.wobble += 0.02;
+        h.opacity -= 0.004;
+        if (h.opacity <= 0 || h.y < -40) { hearts.splice(i, 1); continue; }
+        hCtx.globalAlpha = h.opacity;
+        hCtx.font = h.size + 'px serif';
+        hCtx.fillText(h.symbol, h.x + Math.sin(h.wobble) * 15, h.y);
+      }
+      hCtx.globalAlpha = 1;
+      if (hearts.length) requestAnimationFrame(animateHearts);
+      else heartsRunning = false;
+    }
+
+    /* ========== BUTTONS ========== */
+    const zone = document.getElementById('zone');
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const result = document.getElementById('result');
+    const hint = document.getElementById('hint');
+
+    let yesScale = 1;
+    const teasePhrases = ['Are you sure? 🥺', 'Think again, love…', 'My heart says otherwise 💕', 'Not an option! 😘', 'Try again, sweetheart', "You can't escape love 💝", 'Nope, try again!'];
+    let phraseIdx = 0;
+
+    function growYes() {
+      yesScale = Math.min(2.0, yesScale + 0.08);
+      yesBtn.style.transform = 'translateY(-50%) scale(' + yesScale + ')';
+    }
+
+    function moveNo(px, py) {
+      const z = zone.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+      let dx = (b.left + b.width / 2) - px;
+      let dy = (b.top + b.height / 2) - py;
+      const mag = Math.hypot(dx, dy) || 1;
+      dx /= mag; dy /= mag;
+
+      noBtn.style.left = Math.max(0, Math.min(z.width - b.width, (b.left - z.left) + dx * 130)) + 'px';
+      noBtn.style.top = Math.max(0, Math.min(z.height - b.height, (b.top - z.top) + dy * 130)) + 'px';
+      noBtn.style.transform = 'none';
+
+      hint.textContent = teasePhrases[phraseIdx++ % teasePhrases.length];
+      growYes();
+    }
+
+    let moveQueued = false;
+    zone.addEventListener('pointermove', e => {
+      if (moveQueued) return;
+      moveQueued = true;
+      requestAnimationFrame(() => {
+        moveQueued = false;
+        const b = noBtn.getBoundingClientRect();
+        if (Math.hypot((b.left + b.width / 2) - e.clientX, (b.top + b.height / 2) - e.clientY) < 130) {
+          moveNo(e.clientX, e.clientY);
+        }
+      });
+    });
+
+    noBtn.addEventListener('click', e => {
+      e.preventDefault();
+      const b = noBtn.getBoundingClientRect();
+      moveNo(b.left + b.width / 2, b.top + b.height / 2);
+    });
+
+    /* ========== YES ========== */
+    yesBtn.addEventListener('click', () => {
+      zone.style.display = 'none';
+      hint.style.display = 'none';
+      document.querySelector('.title').style.display = 'none';
+      result.style.display = 'block';
+      celebrationConfetti();
+      spawnHearts();
+
+      let count = 0;
+      const iv = setInterval(() => {
+        confettiInstance({ particleCount: 10, spread: 60, colors: cColors, origin: { x: Math.random(), y: Math.random() * 0.35 } });
+        if (++count >= 3) clearInterval(iv);
+      }, 1500);
+    });
+  </script>
+</body>
+</html>
